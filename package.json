@@ -7,18 +7,13 @@
     "exports": {
         ".": "./index.js"
     },
-    "bin": {
-        "nera-link-attributes": "bin/publish-config.js"
-    },
     "scripts": {
-        "publish-config": "node ./bin/publish-config.js",
         "lint": "nera-stan",
         "test": "vitest run",
         "test:watch": "vitest",
         "prepare": "husky"
     },
     "files": [
-        "bin",
         "config",
         "index.js",
         "src",
@@ -65,7 +60,6 @@
     },
     "nera-stan": {
         "skip": {
-            "structure/plugin-tree": "temporary while the stage-3 migration runs: step 3 drops the publish-config bin and removes this entry",
             "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG groups and removes this entry",
             "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG groups and removes this entry"
         }
