@@ -1,7 +1,7 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest'
-import { execSync } from 'child_process'
+import { execSync } from 'node:child_process'
 
 const TEST_DIR = path.resolve(__dirname, '../.tmp/test-project')
 const CONFIG_PATH = path.join(TEST_DIR, 'config', 'link-attributes.yaml')
@@ -68,7 +68,7 @@ describe('publish-config script', () => {
         fs.rmSync(path.join(TEST_DIR, 'package.json'))
 
         expect(() =>
-            execSync(`node ${SCRIPT_PATH}`, { cwd: TEST_DIR, stdio: 'pipe' })
+            execSync(`node ${SCRIPT_PATH}`, { cwd: TEST_DIR, stdio: 'pipe' }),
         ).toThrow()
 
         expect(fs.existsSync(CONFIG_PATH)).toBe(false)

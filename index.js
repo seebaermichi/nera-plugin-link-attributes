@@ -1,4 +1,4 @@
-import path from 'path'
+import path from 'node:path'
 import { load } from 'cheerio'
 import { getConfig } from '@nera-static/plugin-utils'
 
@@ -28,7 +28,7 @@ export function getMetaData(data) {
     // Config is read here rather than at module load so edits take effect
     // without a restart, and so tests can point at a temporary cwd.
     const config = getConfig(
-        path.resolve(process.cwd(), 'config/link-attributes.yaml')
+        path.resolve(process.cwd(), 'config/link-attributes.yaml'),
     )
 
     // `getConfig` returns {} for a missing file, so a plain `!config` check is
