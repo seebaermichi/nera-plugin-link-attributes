@@ -1,47 +1,20 @@
-import path from 'node:path'
-import { load } from 'cheerio'
-import { getConfig } from '@nera-static/plugin-utils'
+// @nera-static/plugin-link-attributes — attributes such as target="_blank"
+// on every external link.
+//
+// `getMetaData` reads config/link-attributes.yaml from the site and adds the
+// attributes listed there to each external link in every page's content.
+// Without the file, or without `attributes` in it, the pages pass through
+// untouched.
+import { createLogger } from '@nera-static/plugin-utils/log'
+import { addAttributes, parseAttribute } from './src/attributes.js'
+import { loadConfig } from './src/config.js'
 
-function addAttributesToLinks(content, attributes) {
-    const $ = load(content, null, false)
+const log = createLogger('plugin-link-attributes')
 
-    $('a[href^="http"], a[href^="www"]').each((_, el) => {
-        const $el = $(el)
+export function getMetaData({ app = {}, pagesData = [] } = {}) {
+    const config = loadConfig({ app, warn: log.warn })
+    if (config.attributes.length === 0) return pagesData
 
-        attributes.forEach((attr) => {
-            // Split on the first `=` only. A value may itself contain `=` — a
-            // query string, a `data-*` payload — and a plain `split('=')` drops
-            // everything after the first one, silently corrupting the value.
-            const eq = attr.indexOf('=')
-            const name = eq === -1 ? attr : attr.slice(0, eq)
-            const value = eq === -1 ? undefined : attr.slice(eq + 1)
-            if (!$el.attr(name)) {
-                $el.attr(name, value?.replace(/^"|"$/g, '') ?? true)
-            }
-        })
-    })
-
-    return $.html()
-}
-
-export function getMetaData(data) {
-    // Config is read here rather than at module load so edits take effect
-    // without a restart, and so tests can point at a temporary cwd.
-    const config = getConfig(
-        path.resolve(process.cwd(), 'config/link-attributes.yaml'),
-    )
-
-    // `getConfig` returns {} for a missing file, so a plain `!config` check is
-    // always false. Without a configured attribute list there is nothing to
-    // add, so pass the pages through untouched rather than crashing.
-    if (!config.attributes?.length) {
-        return data.pagesData
-    }
-
-    return data.pagesData.map(({ content, meta }) => {
-        return {
-            content: addAttributesToLinks(content, config.attributes),
-            meta,
-        }
-    })
+    const attributes = config.attributes.map(parseAttribute)
+    return pagesData.map((page) => ({ ...page, content: addAttributes(page.content, attributes) }))
 }
