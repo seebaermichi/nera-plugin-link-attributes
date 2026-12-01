@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-01
+
+### Removed
+
+-   **BREAKING**: the command `nera-link-attributes` (`bin/publish-config.js`) and the npm script `publish-config`. `nera add link-attributes` copies `config/link-attributes.yaml` into a site that has none, so the plugin needs no command of its own, and no other Nera plugin without templates ships one.
+
+### Changed
+
+-   Requires Node.js 22.12.0 or later (`engines` was `>=20.18.1`). This documents the real floor: `@nera-static/core`, which the plugin runs in, already requires it. `@nera-static/plugin-utils` is `^1.10.0` (was `^1.2.0`).
+-   An `attributes` entry that is not a string (`- 3`) no longer stops the build with `attr.indexOf is not a function`; it is dropped with a warning and the other entries are applied. The same goes for `attributes` written as a single string (`attributes: target="_blank"`), which failed with `attributes.forEach is not a function` and now counts as a one-item list.
+-   An entry whose name cannot be an HTML attribute name (a space, quote, `>`, `/` or nothing before the `=`, as in `class name="x"` or `a>b=1`) is dropped with a warning. It used to be written into every external link as it stood, which could break the link's markup. Surrounding whitespace of an entry is dropped.
+-   The package entry exports only the hook `getMetaData`; the logic lives in `src/`. The rule for which links count as external, the form of the entries and the HTML written for every valid config are unchanged.
+-   The package description says "static site generator" (was "static side generator").
+-   README follows the outline every Nera plugin README uses: a key table under Configuration, the sections "Which links are changed", "Plugin order", "Generated Output", "Warnings" and "Known limitations", no Author and Links sections.
+-   Internal: the tests use `@nera-static/test-utils` and build a site through `@nera-static/core`, and `npm run lint` runs `nera-stan`. `npm test` now runs the suite once; `npm run test:watch` watches. No test writes into the repository any more.
+
+### Added
+
+-   Config checks: an unknown key (`attribute:`, also a name every JavaScript object inherits such as `constructor:`), `attributes` that is neither a list nor a string, and a file that is no mapping each print a warning naming `config/link-attributes.yaml`, and no attribute is added. Before, such a file was ignored without a word. Warnings go through the shared Nera logger: `⚠️ plugin-link-attributes: config/link-attributes.yaml: ignoring unknown key "attribute"`.
+-   `config/link-attributes.yaml` is read from the config folder Nera passes to the plugin (`app.folders.config`), `config/` by default. The plugin used to read `config/` only.
+
+### Migration from v2.x
+
+1.  Update Node.js to 22.12.0 or later if the site still builds on Node 20.
+2.  Replace the command in your notes and scripts. A site that already has `config/link-attributes.yaml` needs nothing else: the file and its `attributes` key work as before.
+
+    ```bash
+    # before
+    npx nera-link-attributes
+    npm run publish-config
+
+    # after: installs the plugin and copies the config when the site has none
+    nera add link-attributes
+    ```
+
+    There is no replacement for `npx nera-link-attributes --force`. To go back to the shipped defaults, copy the file by hand:
+
+    ```bash
+    cp node_modules/@nera-static/plugin-link-attributes/config/link-attributes.yaml config/link-attributes.yaml
+    ```
+
+3.  Build once and read the warnings. An entry or key the plugin ignored silently, or wrote as broken markup, is now named in the build log.
+
 ## [2.1.1] - 2026-07-23
 
 ### Fixed
@@ -17,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the first `=` only, so the whole value is preserved. Attributes whose value
     contains no `=` (including both shipped defaults) are unaffected
 
-### Documentation
+### Changed
 
 -   added a `## 🤝 Contributing` section linking the Nera contributing guide
 -   Development section now uses `npx vitest run` and notes that `npm test` is
@@ -59,12 +102,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     left unprocessed — a silent wrong result rather than an error. Verified on
     Node 18.20.8. Pinning cheerio does not avoid it: `cheerio@1.1.0` fails
     identically despite advertising `>=18.17`
-
-### Documentation
-
 -   publishing the config is now documented as **optional**, and the README no
     longer implies the build depends on it
--   fixed an invalid `npx` invocation; the command is `npx nera-link-attributes`
+-   fixed an invalid `npx` invocation in the README; the command is
+    `npx nera-link-attributes`
 
 ## [2.0.4] - 2025-07-21
 
@@ -117,25 +158,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 -   Updated tests to use `getMetaData` instead of `getAppData`
 -   Improved documentation structure and clarity
 -   Enhanced development and deployment information
+-   Full compatibility with Nera v4.1.0+ plugin architecture
+-   Optimized for parallel plugin loading performance
+-   Enhanced test coverage and reliability
 
 ### Fixed
 
 -   Corrected plugin API usage from `getAppData` to `getMetaData`
 -   All tests now pass with the correct API
 
-### Technical
-
--   Full compatibility with Nera v4.1.0+ plugin architecture
--   Optimized for parallel plugin loading performance
--   Enhanced test coverage and reliability
-
 ## [2.0.0] - 2025-07-19
-
-### Breaking Changes
-
--   Updated for compatibility with Nera v4.0.0+
--   Requires Node.js >= 18
--   Migrated from `getAppData` to `getMetaData` API
 
 ### Added
 
@@ -145,31 +177,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+-   **BREAKING**: Updated for compatibility with Nera v4.0.0+
+-   **BREAKING**: Requires Node.js >= 18
+-   **BREAKING**: Migrated from `getAppData` to `getMetaData` API
 -   Updated dependencies to latest versions
 -   Enhanced test coverage and reliability
 -   Improved documentation and development setup
-
-### Technical
-
 -   Compatible with Nera's new plugin data merging system
 -   Uses `getMetaData()` for processing page content
 -   Enhanced development tooling with Husky and ESLint
 
-## [1.x] - Previous Versions
-
-### Features
-
--   External link attribute modification (target="\_blank", rel="noopener", etc.)
--   Cheerio-based HTML parsing and manipulation
--   Configurable attribute injection via YAML
--   Support for HTTP and www. link detection
-
-### Configuration
-
--   YAML-based configuration system
--   Flexible attribute definition
--   Automatic config publishing utility
--   Integration with Nera plugin system
+Versions before 2.0.0 are not listed one by one. They already had what 2.0.0 builds on: attributes such as `target="_blank"` and `rel="noopener"` added to `http` and `www.` links, HTML parsing with cheerio, the attribute list in a YAML config file, and a command that published that file.
 
 [2.0.1]: https://github.com/seebaermichi/nera-plugin-link-attributes/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/seebaermichi/nera-plugin-link-attributes/compare/v1.0.0...v2.0.0

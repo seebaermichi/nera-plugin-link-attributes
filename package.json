@@ -1,7 +1,7 @@
 {
     "name": "@nera-static/plugin-link-attributes",
-    "version": "2.1.1",
-    "description": "A plugin for static side generator Nera to add attributes to external links.",
+    "version": "3.0.0",
+    "description": "A plugin for the Nera static site generator that adds attributes such as target=\"_blank\" to external links.",
     "main": "index.js",
     "type": "module",
     "exports": {
@@ -57,11 +57,5 @@
         "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
         "vitest": "^5.0.0"
-    },
-    "nera-stan": {
-        "skip": {
-            "structure/changelog-format": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG groups and removes this entry",
-            "structure/readme-outline": "temporary while the stage-3 migration runs: step 4 rewrites the README to the outline and the CHANGELOG groups and removes this entry"
-        }
     }
 }
