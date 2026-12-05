@@ -56,6 +56,6 @@
         "@nera-static/stan": "^1.2.0",
         "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
-        "vitest": "^5.0.0"
+        "vitest": "^5.1.2"
     }
 }
