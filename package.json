@@ -1,6 +1,6 @@
 {
     "name": "@nera-static/plugin-link-attributes",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "description": "A plugin for the Nera static site generator that adds attributes such as target=\"_blank\" to external links.",
     "main": "index.js",
     "type": "module",
