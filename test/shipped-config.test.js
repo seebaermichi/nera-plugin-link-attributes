@@ -6,12 +6,15 @@ import { normalizeConfig } from '../src/config.js'
 
 // `nera add link-attributes` copies this file into a site that has none. It
 // is the starting point the plugin exists for (external links open in a new
-// tab, safely), so unlike the default config it lists two attributes.
+// tab, safely, and say so), so unlike the default config it sets both keys.
 const shipped = path.join(import.meta.dirname, '../config/link-attributes.yaml')
 
 describe('config/link-attributes.yaml', () => {
-    it('opens external links in a new tab, with rel="noopener noreferrer"', () => {
-        expect(loadYaml(shipped)).toEqual({ attributes: ['target="_blank"', 'rel="noopener noreferrer"'] })
+    it('opens external links in a new tab, with rel="noopener noreferrer" and a hint in English and German', () => {
+        expect(loadYaml(shipped)).toEqual({
+            attributes: ['target="_blank"', 'rel="noopener noreferrer"'],
+            new_tab_hint: { en: '(opens in new tab)', de: '(öffnet in neuem Tab)' },
+        })
     })
 
     it('reads without a warning and loses nothing', () => {

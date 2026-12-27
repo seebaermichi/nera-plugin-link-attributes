@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+-   The shipped `config/link-attributes.yaml` sets `new_tab_hint` for English and German. `nera add link-attributes` copies it only into a site that has no such file, so existing sites stay as they are until they add the key.
 -   `@nera-static/plugin-utils` is `^1.15.0` (was `^1.14.0`).
 
 ## [3.1.0] - 2026-12-21
