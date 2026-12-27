@@ -88,3 +88,58 @@ describe('addAttributes', () => {
         expect(addAttributes('', DEFAULT)).toBe('')
     })
 })
+
+describe('addAttributes with a hint', () => {
+    const HINT = '(opens in new tab)'
+    // The markup is public contract, so it is written out here.
+    const span = (text = HINT) => '<span class="nera-new-tab-hint" data-search-ignore="" ' +
+        'style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">' +
+        ` ${text}</span>`
+
+    it('ends each external link that gets target="_blank" with the hidden hint', () => {
+        expect(addAttributes('<a href="https://example.com">Ext</a> <a href="www.example.com">WWW</a>', DEFAULT, HINT)).toBe(
+            `<a href="https://example.com" target="_blank" rel="noopener noreferrer">Ext${span()}</a> ` +
+                `<a href="www.example.com" target="_blank" rel="noopener noreferrer">WWW${span()}</a>`,
+        )
+    })
+
+    it('covers a target="_blank" the author wrote, in any case and without attributes', () => {
+        expect(addAttributes('<a href="https://example.com" target="_BLANK">Ext</a>', [], HINT)).toBe(
+            `<a href="https://example.com" target="_BLANK">Ext${span()}</a>`,
+        )
+    })
+
+    it('gives no hint to a link that does not open in a new tab', () => {
+        const self = '<a href="https://example.com" target="_self" rel="me">Ext</a>'
+        const plain = '<a href="https://example.com">Ext</a>'
+
+        expect(addAttributes(self, DEFAULT, HINT)).toBe(self)
+        expect(addAttributes(plain, [], HINT)).toBe(plain)
+    })
+
+    it('leaves internal links alone, also with target="_blank"', () => {
+        const html = '<a href="/about.html">About</a><a href="/file.pdf" target="_blank">PDF</a>'
+
+        expect(addAttributes(html, DEFAULT, HINT)).toBe(html)
+    })
+
+    it('adds the hint after an image that is the whole link', () => {
+        expect(addAttributes('<a href="https://example.com" target="_blank"><img src="/a.png" alt="Logo"></a>', [], HINT)).toBe(
+            `<a href="https://example.com" target="_blank"><img src="/a.png" alt="Logo">${span()}</a>`,
+        )
+    })
+
+    it('adds the hint once, on a second run and beside a notice written by hand', () => {
+        const once = addAttributes('<a href="https://example.com">Ext</a>', DEFAULT, HINT)
+        const byHand = '<a href="https://example.com" target="_blank">Ext (opens in\nnew tab)</a>'
+
+        expect(addAttributes(once, DEFAULT, HINT)).toBe(once)
+        expect(addAttributes(byHand, [], HINT)).toBe(byHand)
+    })
+
+    it('inserts the hint as text, never as HTML', () => {
+        expect(addAttributes('<a href="https://example.com" target="_blank">Ext</a>', [], '<b>new</b> & tab')).toBe(
+            `<a href="https://example.com" target="_blank">Ext${span('&lt;b&gt;new&lt;/b&gt; &amp; tab')}</a>`,
+        )
+    })
+})

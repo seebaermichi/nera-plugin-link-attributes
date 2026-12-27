@@ -23,14 +23,14 @@ describe('normalizeConfig', () => {
         expect(warnings()).toEqual([])
     })
 
-    it('adds no attribute by default', () => {
-        expect(defaults()).toEqual({ attributes: [] })
+    it('adds no attribute and no hint by default', () => {
+        expect(defaults()).toEqual({ attributes: [], new_tab_hint: null })
     })
 
     it('accepts a list of attributes as written', () => {
         const attributes = ['target="_blank"', 'rel="noopener noreferrer"', 'data-track="src=nav&type=ext"', 'download']
 
-        expect(normalize({ attributes })).toEqual({ attributes })
+        expect(normalize({ attributes })).toEqual({ ...defaults(), attributes })
         expect(warnings()).toEqual([])
     })
 
@@ -100,6 +100,49 @@ describe('normalizeConfig', () => {
     })
 })
 
+describe('normalizeConfig: new_tab_hint', () => {
+    const hint = (value) => normalize({ new_tab_hint: value }).new_tab_hint
+
+    it('accepts one text or a map language → text, trimmed', () => {
+        expect(hint(' (opens in new tab) ')).toBe('(opens in new tab)')
+        expect(hint({ en: '(opens in new tab)', de: ' (öffnet in neuem Tab) ' })).toEqual({
+            en: '(opens in new tab)',
+            de: '(öffnet in neuem Tab)',
+        })
+        expect(warnings()).toEqual([])
+    })
+
+    it('stays off for an empty key and an empty map', () => {
+        expect(hint(null)).toBeNull()
+        expect(hint({})).toBeNull()
+        expect(warnings()).toEqual([])
+    })
+
+    it('drops map entries that are no text, with a warning each', () => {
+        expect(hint({ en: '(opens in new tab)', de: 3, es: ' ', fr: null })).toEqual({ en: '(opens in new tab)' })
+        expect(warnings()).toEqual([
+            `${PREFIX}ignoring new_tab_hint.de, expected text`,
+            `${PREFIX}ignoring new_tab_hint.es, expected text`,
+            `${PREFIX}ignoring new_tab_hint.fr, expected text`,
+        ])
+    })
+
+    it('is off when no map entry is usable', () => {
+        expect(hint({ de: 3 })).toBeNull()
+        expect(warnings()).toEqual([`${PREFIX}ignoring new_tab_hint.de, expected text`])
+    })
+
+    it('warns about any other value and stays off', () => {
+        for (const value of [true, 42, '', ['(opens in new tab)']]) expect(hint(value)).toBeNull()
+        expect(warnings()).toEqual([
+            `${PREFIX}invalid new_tab_hint true, ignoring it`,
+            `${PREFIX}invalid new_tab_hint 42, ignoring it`,
+            `${PREFIX}invalid new_tab_hint "", ignoring it`,
+            `${PREFIX}invalid new_tab_hint ["(opens in new tab)"], ignoring it`,
+        ])
+    })
+})
+
 describe('loadConfig', () => {
     it('yields the defaults when the site has no config file', () => {
         expect(loadConfig({ cwd: tempDir('nera-link-attributes-'), warn })).toEqual(defaults())
@@ -109,7 +152,7 @@ describe('loadConfig', () => {
     it('reads config/link-attributes.yaml from the site root', () => {
         const cwd = tempDir('nera-link-attributes-')
         writeFiles(cwd, { 'config/link-attributes.yaml': 'attributes:\n  - rel="nofollow"\n' })
-        expect(loadConfig({ cwd, warn })).toEqual({ attributes: ['rel="nofollow"'] })
+        expect(loadConfig({ cwd, warn })).toEqual({ ...defaults(), attributes: ['rel="nofollow"'] })
     })
 
     it('honours app.folders.config', () => {

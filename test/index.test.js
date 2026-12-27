@@ -144,3 +144,56 @@ describe('getMetaData', () => {
         expect(content).toBe('<p><a href="https://example.com" rel="nofollow">Ext</a></p>')
     })
 })
+
+describe('getMetaData with new_tab_hint', () => {
+    const HINTS = 'new_tab_hint:\n  en: (opens in new tab)\n  de: (öffnet in neuem Tab)\n'
+    const BLANK = '<a href="https://example.com" target="_blank">Ext</a>'
+    const HINT_SPAN = /<span class="nera-new-tab-hint"[^>]*>([^<]*)<\/span><\/a>/
+
+    // The text of the hint in each page, null for a page without one.
+    const hints = (pages) => pages.map(({ content }) => HINT_SPAN.exec(content)?.[1] ?? null)
+
+    it('takes the page language before the site language, and no other as a fallback', () => {
+        site(SHIPPED + HINTS)
+
+        const result = plugin.getMetaData({
+            app: { lang: 'de' },
+            pagesData: [pageData(EXTERNAL, { lang: 'en' }), pageData(EXTERNAL), pageData(EXTERNAL, { lang: 'es' })],
+        })
+
+        expect(hints(result)).toEqual([' (opens in new tab)', ' (öffnet in neuem Tab)', null])
+        expect(result[2].content).toBe(
+            '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">Ext</a></p>',
+        )
+        expect(warnings()).toEqual([])
+    })
+
+    it('uses a single text for every language', () => {
+        site(`${SHIPPED}new_tab_hint: ↗\n`)
+
+        const result = plugin.getMetaData({ pagesData: [pageData(EXTERNAL, { lang: 'en' }), pageData(EXTERNAL, { lang: 'es' })] })
+
+        expect(hints(result)).toEqual([' ↗', ' ↗'])
+    })
+
+    it('works without attributes and passes a page without a hint through untouched', () => {
+        site(HINTS)
+        const pagesData = [pageData(BLANK, { lang: 'en' }), pageData(BLANK, { lang: 'es' })]
+
+        const result = plugin.getMetaData({ pagesData })
+
+        expect(hints(result)).toEqual([' (opens in new tab)', null])
+        expect(result[1]).toBe(pagesData[1])
+    })
+
+    it('warns about an invalid value and still applies the attributes', () => {
+        site('attributes:\n  - target="_blank"\nnew_tab_hint: true\n')
+
+        const [{ content }] = plugin.getMetaData({ pagesData: [pageData(EXTERNAL)] })
+
+        expect(content).toBe('<p><a href="https://example.com" target="_blank">Ext</a></p>')
+        expect(warnings()).toEqual([
+            '⚠️ plugin-link-attributes: config/link-attributes.yaml: invalid new_tab_hint true, ignoring it',
+        ])
+    })
+})

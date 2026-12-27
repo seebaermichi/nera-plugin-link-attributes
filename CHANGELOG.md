@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-27
+
+### Added
+
+-   Config key `new_tab_hint`: a visually hidden text, such as `(opens in new tab)`, at the end of every external link whose `target` is `_blank`, so screen reader users know before they follow it (WCAG technique G201). One text for every language, or a map language → text; a page whose language is not in the map gets no hint. The text is a `<span class="nera-new-tab-hint">` that hides itself, so the site needs no CSS, and `@nera-static/plugin-search` does not index it. Without the key the output is unchanged.
+
+### Changed
+
+-   `@nera-static/plugin-utils` is `^1.15.0` (was `^1.14.0`).
+
 ## [3.1.0] - 2026-12-21
 
 ### Changed
