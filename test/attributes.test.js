@@ -143,3 +143,48 @@ describe('addAttributes with a hint', () => {
         )
     })
 })
+
+describe('which links and attributes addAttributes reads', () => {
+    const TARGET = [{ name: 'target', value: '_blank' }]
+
+    it('keeps a boolean attribute the author set, whatever its value', () => {
+        expect(addAttributes('<a href="https://a" hidden>x</a>', [{ name: 'hidden', value: 'x' }]))
+            .toBe('<a href="https://a" hidden="">x</a>')
+    })
+
+    it('fills any other empty attribute', () => {
+        expect(addAttributes('<a href="https://a" target="" rel="">x</a>', DEFAULT))
+            .toBe('<a href="https://a" target="_blank" rel="noopener noreferrer">x</a>')
+    })
+
+    it.each([
+        ['href="https://a" xlink:href="/b"', ' target="_blank"'],
+        ['xlink:href="/b" href="https://a"', ' target="_blank"'],
+        ['href="/b" xlink:href="https://a"', ''],
+        ['xlink:href="https://a" href="/b"', ''],
+        ['xlink:href="https://a"', ' target="_blank"'],
+    ])('keeps both hrefs of an SVG link and goes by href: %s', (attrs, added) => {
+        expect(addAttributes(`<svg><a ${attrs}>x</a></svg>`, TARGET)).toBe(`<svg><a ${attrs}${added}>x</a></svg>`)
+    })
+
+    it.each(['HTTPS://a', ' https://a'])('does not treat %j as external', (href) => {
+        const html = `<a href="${href}">x</a>`
+        expect(addAttributes(html, TARGET)).toBe(html)
+    })
+
+    it('processes a link inside <template>, not inside <noscript> or <textarea>', () => {
+        const link = '<a href="https://a">x</a>'
+        expect(addAttributes(`<template>${link}</template>`, TARGET))
+            .toBe('<template><a href="https://a" target="_blank">x</a></template>')
+        for (const tag of ['noscript', 'textarea']) {
+            expect(addAttributes(`<${tag}>${link}</${tag}>`, TARGET)).not.toContain('target')
+        }
+    })
+
+    it('finds the hint in a nested element, but not in a comment', () => {
+        const nested = '<a href="https://a" target="_blank">x <b>(new tab)</b></a>'
+        expect(addAttributes(nested, TARGET, '(new tab)')).toBe(nested)
+        expect(addAttributes('<a href="https://a">x<!-- (new tab) --></a>', TARGET, '(new tab)'))
+            .toContain('<span class="nera-new-tab-hint"')
+    })
+})

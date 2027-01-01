@@ -3,9 +3,21 @@
 // text if it opens in a new tab. A link is external when its `href` starts with
 // `http` or `www`; that rule, the config keys and the class of the hint are the
 // plugin's public contract.
-import { load } from 'cheerio'
+import {
+    appendNodes, createElement, elementsIn, getAttribute, parseFragment, serializeFragment, setAttribute, textContentOf,
+} from '@nera-static/plugin-utils/dom'
 
-const EXTERNAL_LINKS = 'a[href^="http"], a[href^="www"]'
+// Attributes whose presence alone is their value: `hidden` is set, `target=""` is not.
+const BOOLEAN_ATTRIBUTES = new Set([
+    'async', 'autofocus', 'autoplay', 'checked', 'controls', 'defer', 'disabled', 'hidden', 'loop', 'multiple',
+    'open', 'readonly', 'required', 'scoped', 'selected',
+])
+
+const isExternalLink = (element) => element.tagName === 'a' && /^(?:http|www)/.test(getAttribute(element, 'href') ?? '')
+const isSet = (element, name) => {
+    const value = getAttribute(element, name)
+    return BOOLEAN_ATTRIBUTES.has(name.toLowerCase()) ? value !== undefined : Boolean(value)
+}
 
 // Hides the hint from view but not from screen readers, without any CSS in the
 // site. `data-search-ignore` keeps it out of the index of plugin-search.
@@ -40,7 +52,7 @@ export function parseAttribute(entry) {
 const collapse = (text) => text.replace(/\s+/g, ' ')
 
 // HTML compares the keyword `_blank` without regard to case.
-const opensNewTab = ($link) => $link.attr('target')?.toLowerCase() === '_blank'
+const opensNewTab = (link) => getAttribute(link, 'target')?.toLowerCase() === '_blank'
 
 /**
  * `html` with each attribute set on every external link that has no value
@@ -54,18 +66,17 @@ const opensNewTab = ($link) => $link.attr('target')?.toLowerCase() === '_blank'
  * @returns {string}
  */
 export function addAttributes(html, attributes, hint = null) {
-    const $ = load(html, null, false)
+    const fragment = parseFragment(html)
 
-    $(EXTERNAL_LINKS).each((_, el) => {
-        const $el = $(el)
+    for (const link of elementsIn(fragment).filter(isExternalLink)) {
         for (const { name, value } of attributes) {
-            if (!$el.attr(name)) $el.attr(name, value)
+            if (!isSet(link, name)) setAttribute(link, name, value)
         }
-        if (hint && opensNewTab($el) && !collapse($el.text()).includes(collapse(hint))) {
+        if (hint && opensNewTab(link) && !collapse(textContentOf(link)).includes(collapse(hint))) {
             // The leading space separates the hint from the link's own text.
-            $el.append($('<span></span>').attr(HINT_ATTRIBUTES).text(` ${hint}`))
+            appendNodes(link, [createElement('span', HINT_ATTRIBUTES, [` ${hint}`])])
         }
-    })
+    }
 
-    return $.html()
+    return serializeFragment(fragment)
 }

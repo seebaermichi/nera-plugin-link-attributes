@@ -117,7 +117,7 @@ describe('getMetaData', () => {
 
         const [{ content }] = plugin.getMetaData({ pagesData: [pageData('<a href="https://example.com">Ext</a>')] })
 
-        // cheerio HTML-escapes the `&`.
+        // The `&` is escaped.
         expect(content).toBe(
             '<a href="https://example.com" data-track="src=nav&amp;type=ext" aria-label="opens = external">Ext</a>',
         )

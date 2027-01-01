@@ -14,7 +14,7 @@ A plugin for the [Nera](https://github.com/seebaermichi/nera) static site genera
 -   Leaves internal links alone
 -   Never overwrites an attribute a link already has
 -   Any attribute works: `target`, `rel`, `class`, `data-*`, `aria-*`
--   Parses the HTML with [cheerio](https://cheerio.js.org) instead of regular expressions
+-   Parses the HTML with [parse5](https://parse5.js.org) instead of regular expressions
 -   Runs at build time, so no script is loaded in the browser
 
 ## 🚀 Installation
@@ -197,7 +197,7 @@ The valid entries of a list or map are still applied.
 
 -   **Nera** (`@nera-static/core`): any 4.x; 4.2.0 or later for `config/plugin-order.yaml`.
 -   **Node.js**: 22.12.0 or later, like `@nera-static/core`.
--   **`@nera-static/plugin-utils`**: `^1.15.0`, which brings the shared config reader, logger and language helpers.
+-   **`@nera-static/plugin-utils`**: `^1.20.0`, which brings the shared config reader, logger, language and HTML helpers.
 -   **Plugin API**: `getMetaData()` rewrites each page's `content`.
 
 ## 🧪 Development
